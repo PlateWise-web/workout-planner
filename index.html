@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Workout planner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f57c3">
+<meta name="claude:search" content="A simple workout planner with periodization by weeks and training days. Pick or add exercises, set sets, reps and weight, and copy a week to the next one. Also a training program or lifting log builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202b;--mute:#5c6b78;--line:#d3dbe2;--acc:#1f57c3;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10171e;--card:#1a242e;--ink:#e8eef3;--mute:#9aabb9;--line:#2e3c49;--acc:#7eaaff;--on:#0c1a33;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10171e;--card:#1a242e;--ink:#e8eef3;--mute:#9aabb9;--line:#2e3c49;--acc:#7eaaff;--on:#0c1a33;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:4px 0 12px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+button{cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+.ex{border-top:1px solid var(--line);padding:10px 0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 58px 46px 46px 30px;gap:4px;margin-bottom:6px;align-items:center}
+.line>*{width:100%}.line input,.line select{padding:8px 4px}
+.head{font-size:.8rem;color:var(--mute)}
+.week{margin-bottom:24px}.week h2{font-size:1.2rem}
+.x{border:0;background:none;color:var(--mute)}
+select,#new{flex:1}
+</style></head><body><main>
+<h1>Workout planner</h1>
+<div id="weeks"></div>
+<div class="row"><button id="addw">Add week</button></div>
+<section><h2>Add your own exercise</h2>
+<div class="row"><input id="new" placeholder="Exercise name" aria-label="Exercise name"><button id="addx">Add exercise</button></div></section>
+</main>
+<script>
+const KEY='planner-v1';
+let S={ex:['Squat','Bench press','Deadlift','Overhead press','Barbell row','Pull-up','Romanian deadlift','Incline dumbbell press','Lat pulldown','Leg press','Lateral raise','Biceps curl','Triceps pushdown'],weeks:[{phase:'',days:[{name:'Day 1',items:[]}]}]};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.weeks)S=s}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const btn=(t,fn,c='')=>el('button',{textContent:t,onclick:fn,className:c});
+const done=()=>{save();draw()};
+const newDay=n=>({name:'Day '+n,items:[]});
+function confirmBtn(t,fn){let sure=false;const b=btn(t,()=>{if(sure)return fn();sure=true;b.textContent='Tap again'},'x');return b}
+function day(wk,d,di){
+ const name=el('input',{value:d.name,ariaLabel:'Day name',onchange:e=>{d.name=e.target.value;save()}});
+ const head=el('div',{className:'line head'},...['Exercise','Weight','Sets','Reps',''].map(t=>el('span',{textContent:t})));
+ const rows=d.items.map((it,i)=>{
+  const sel=el('select',{ariaLabel:'Exercise',onchange:e=>{it.e=e.target.value;save()}},...S.ex.map(n=>el('option',{textContent:n,value:n})));
+  sel.value=it.e;
+  const f=(k,label)=>el('input',{value:it[k],ariaLabel:label,inputMode:k==='kg'?'decimal':'text',oninput:e=>{it[k]=e.target.value;save()}});
+  const rm=btn('×',()=>{d.items.splice(i,1);done()},'x');rm.ariaLabel='Remove exercise';
+  return el('div',{className:'line'},sel,f('kg','Weight'),f('s','Sets'),f('r','Reps'),rm);
+ });
+ return el('section',{},el('div',{className:'top'},name,confirmBtn('Remove day',()=>{wk.days.splice(di,1);done()})),
+  ...(rows.length?[head,...rows]:[]),btn('Add exercise',()=>{d.items.push({e:S.ex[0],s:'3',r:'8',kg:''});done()}));
+}
+function draw(){
+ $('weeks').replaceChildren(...S.weeks.map((wk,w)=>el('div',{className:'week'},
+  el('h2',{textContent:'Week '+(w+1)}),
+  el('div',{className:'row'},el('input',{value:wk.phase,placeholder:'Phase (volume, strength, deload)',ariaLabel:'Week phase',style:'flex:1',oninput:e=>{wk.phase=e.target.value;save()}})),
+  ...wk.days.map((d,di)=>day(wk,d,di)),
+  el('div',{className:'row'},btn('Add day',()=>{wk.days.push(newDay(wk.days.length+1));done()}),
+   btn('Copy week',()=>{S.weeks.splice(w+1,0,JSON.parse(JSON.stringify(wk)));done()}),
+   ...(S.weeks.length>1?[confirmBtn('Delete week',()=>{S.weeks.splice(w,1);done()})]:[])))));
+}
+$('addw').onclick=()=>{S.weeks.push({phase:'',days:[newDay(1)]});done()};
+$('addx').onclick=()=>{const n=$('new').value.trim();if(n&&!S.ex.includes(n)){S.ex.push(n);$('new').value='';done()}};
+draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
