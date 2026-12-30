@@ -33,8 +33,6 @@ select,#new{flex:1}
 <h1>Workout planner</h1>
 <div id="weeks"></div>
 <div class="row"><button id="addw">Add week</button></div>
-<section><h2>Add your own exercise</h2>
-<div class="row"><input id="new" placeholder="Exercise name" aria-label="Exercise name"><button id="addx">Add exercise</button></div></section>
 </main>
 <script>
 const KEY='planner-v1';
@@ -51,14 +49,12 @@ function day(wk,d,di){
  const name=el('input',{value:d.name,ariaLabel:'Day name',onchange:e=>{d.name=e.target.value;save()}});
  const head=el('div',{className:'line head'},...['Exercise','Weight','Sets','Reps','RPE',''].map(t=>el('span',{textContent:t})));
  const rows=d.items.map((it,i)=>{
-  const sel=el('select',{ariaLabel:'Exercise',onchange:e=>{it.e=e.target.value;save()}},...S.ex.map(n=>el('option',{textContent:n,value:n})));
-  sel.value=it.e;
   const f=(k,label)=>el('input',{value:it[k]??'',ariaLabel:label,inputMode:k==='kg'||k==='rpe'?'decimal':'text',oninput:e=>{it[k]=e.target.value;save()}});
   const rm=btn('×',()=>{d.items.splice(i,1);done()},'x');rm.ariaLabel='Remove exercise';
-  return el('div',{className:'line'},sel,f('kg','Weight'),f('s','Sets'),f('r','Reps'),f('rpe','RPE'),rm);
+  return el('div',{className:'line'},f('e','Exercise'),f('kg','Weight'),f('s','Sets'),f('r','Reps'),f('rpe','RPE'),rm);
  });
  return el('section',{},el('div',{className:'top'},name,confirmBtn('Remove day',()=>{wk.days.splice(di,1);done()})),
-  ...(rows.length?[head,...rows]:[]),btn('Add exercise',()=>{d.items.push({e:S.ex[0],s:'3',r:'8',kg:'',rpe:''});done()}));
+  ...(rows.length?[head,...rows]:[]),btn('Add exercise',()=>{d.items.push({e:'',s:'3',r:'8',kg:'',rpe:''});done()}));
 }
 function draw(){
  $('weeks').replaceChildren(...S.weeks.map((wk,w)=>el('div',{className:'week'},
@@ -70,7 +66,6 @@ function draw(){
    ...(S.weeks.length>1?[confirmBtn('Delete week',()=>{S.weeks.splice(w,1);done()})]:[])))));
 }
 $('addw').onclick=()=>{S.weeks.push({phase:'',days:[newDay(1)]});done()};
-$('addx').onclick=()=>{const n=$('new').value.trim();if(n&&!S.ex.includes(n)){S.ex.push(n);$('new').value='';done()}};
 draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
