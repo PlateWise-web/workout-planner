@@ -23,7 +23,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 h2{font-size:1rem;margin:0 0 8px}
 .ex{border-top:1px solid var(--line);padding:10px 0}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.line{display:grid;grid-template-columns:minmax(0,1fr) 50px 38px 38px 40px 26px;gap:3px;margin-bottom:6px;align-items:center}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 50px 38px 38px 40px;gap:3px;margin-bottom:6px;align-items:center}
 .line>*{width:100%;min-width:0}.line .x{padding:4px 0}.line input,.line select{padding:8px 4px}
 .head{font-size:.8rem;color:var(--mute)}
 .week{margin-bottom:24px}.week h2{font-size:1.2rem}
@@ -47,13 +47,12 @@ const newDay=n=>({name:'Day '+n,items:[]});
 function confirmBtn(t,fn){let sure=false;const b=btn(t,()=>{if(sure)return fn();sure=true;b.textContent='Tap again'},'x');return b}
 function day(wk,d,di){
  const name=el('input',{value:d.name,ariaLabel:'Day name',onchange:e=>{d.name=e.target.value;save()}});
- const head=el('div',{className:'line head'},...['Exercise','Weight','Sets','Reps','RPE',''].map(t=>el('span',{textContent:t})));
+ const head=el('div',{className:'line head'},...['Exercise','Weight','Sets','Reps','RPE'].map(t=>el('span',{textContent:t})));
  const rows=d.items.map((it,i)=>{
-  const f=(k,label)=>el('input',{value:it[k]??'',ariaLabel:label,inputMode:k==='kg'||k==='rpe'?'decimal':'text',oninput:e=>{it[k]=e.target.value;save()}});
-  const rm=btn('×',()=>{d.items.splice(i,1);done()},'x');rm.ariaLabel='Remove exercise';
-  return el('div',{className:'line'},f('e','Exercise'),f('kg','Weight'),f('s','Sets'),f('r','Reps'),f('rpe','RPE'),rm);
+  const f=(k,label)=>el('input',{value:it[k]??'',ariaLabel:label,oninput:e=>{it[k]=e.target.value;save()}});
+  return el('div',{className:'line'},f('e','Exercise'),f('kg','Weight'),f('s','Sets'),f('r','Reps'),f('rpe','RPE'));
  });
- return el('section',{},el('div',{className:'top'},name,confirmBtn('Remove day',()=>{wk.days.splice(di,1);done()})),
+ return el('section',{},el('div',{className:'top'},name),
   ...(rows.length?[head,...rows]:[]),btn('Add exercise',()=>{d.items.push({e:'',s:'3',r:'8',kg:'',rpe:''});done()}));
 }
 function draw(){
@@ -66,6 +65,7 @@ function draw(){
    ...(S.weeks.length>1?[confirmBtn('Delete week',()=>{S.weeks.splice(w,1);done()})]:[])))));
 }
 $('addw').onclick=()=>{S.weeks.push({phase:'',days:[newDay(1)]});done()};
+navigator.storage?.persist?.();
 draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
